@@ -120,8 +120,10 @@ if (cmd === 'export') {
   process.exit(0)
 }
 
-console.log('用法：
-  node scripts/icon.mjs sets
-  node scripts/icon.mjs search 设置 删除 [--set lucide] [--limit 12]
-  node scripts/icon.mjs get lucide:settings [--raw]
-  node scripts/icon.mjs export lucide:settings --color primary --size 24 --out a.svg')
+console.log([
+  '用法：',
+  '  node scripts/icon.mjs sets',
+  '  node scripts/icon.mjs search 设置 删除 [--set lucide] [--limit 12]',
+  '  node scripts/icon.mjs get lucide:settings [--raw]',
+  '  node scripts/icon.mjs export lucide:settings --color primary --size 24 --out a.svg'
+].join(String.fromCharCode(10)))
