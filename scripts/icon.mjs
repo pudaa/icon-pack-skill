@@ -7,6 +7,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const PACK = process.env.ICON_PACK_DIR || 'D:/Codes/icon-pack'
@@ -88,7 +89,9 @@ if (cmd === 'get') {
     console.log(JSON.stringify({
       id: icon.id, category: icon.categoryLabel, style: icon.style, tier: icon.tier,
       tags: icon.tags, license: icon.license + ' / ' + icon.attribution,
-      platforms: icon.platforms, viewBox: icon.viewBox, file: abs
+      platforms: icon.platforms, viewBox: icon.viewBox,
+      file: abs,
+      android: icon.android ? path.join(PACK, 'dist', icon.android) : null
     }, null, 2))
   }
   process.exit(0)
@@ -105,11 +108,35 @@ if (cmd === 'export') {
       color = cfg.theme.tokens[color] || color
     } catch (e) { /* 用原值 */ }
   }
+  const out = opt('out', null)
+
+  // 位图：交给 icon-pack 里的 render.mjs（依赖那边的 sharp）
+  if (flag('png')) {
+    if (!out) { console.error('--png 需要配合 --out <文件路径>'); process.exit(1) }
+    const size = opt('size', '256')
+    execFileSync(process.execPath, [path.join(PACK, 'render.mjs'), path.join(PACK, 'dist', icon.file), path.resolve(out), String(size), color || '#111827'], { stdio: 'inherit' })
+    process.exit(0)
+  }
+
+  // Android VectorDrawable：直接取已生成的产物，按需替换颜色
+  if (flag('android')) {
+    if (!icon.android) { console.error('这个图标没有 android 产物'); process.exit(1) }
+    let xml = await fs.readFile(path.join(PACK, 'dist', icon.android), 'utf8')
+    if (color) xml = xml.split('#111827').join(color)
+    if (out) {
+      await fs.mkdir(path.dirname(path.resolve(out)), { recursive: true })
+      await fs.writeFile(path.resolve(out), xml, 'utf8')
+      console.log('已写入 ' + path.resolve(out))
+    } else {
+      process.stdout.write(xml)
+    }
+    process.exit(0)
+  }
+
   let svg = await fs.readFile(path.join(PACK, 'dist', icon.file), 'utf8')
   if (color) svg = svg.split('currentColor').join(color)
   const size = opt('size', null)
   if (size) svg = svg.replace('<svg ', '<svg width="' + size + '" height="' + size + '" ')
-  const out = opt('out', null)
   if (out) {
     await fs.mkdir(path.dirname(path.resolve(out)), { recursive: true })
     await fs.writeFile(path.resolve(out), svg, 'utf8')

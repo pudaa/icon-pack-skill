@@ -41,14 +41,16 @@ description: 统一图标资源库与选型规则。收录 372 个可直接引�
 
 在**本 skill 目录**下执行（路径随安装位置而定）：
 
-``bash
+```bash
 node scripts/icon.mjs sets                          # 看有哪些套件
 node scripts/icon.mjs search 设置 删除 上传          # 中文检索，可多个关键词
 node scripts/icon.mjs search 宝箱 --set game         # 限定套件
 node scripts/icon.mjs get lucide:settings            # 元数据 + 文件绝对路径
 node scripts/icon.mjs get lucide:settings --raw      # 直接输出 SVG
 node scripts/icon.mjs export lucide:settings --color primary --size 24 --out a.svg
-``
+node scripts/icon.mjs export lucide:settings --android --color primary --out settings.xml
+node scripts/icon.mjs export game:chest --png --size 256 --out chest.png
+```
 
 `--color` 可以给色值（`#2563EB`），也可以给色槽名（`default / primary / muted / inverse`）。
 
@@ -61,9 +63,9 @@ node scripts/icon.mjs export lucide:settings --color primary --size 24 --out a.s
 1. **换词再搜**。中文标签覆盖了同义词（设置/齿轮/偏好），先试同义词、再试英文名。
 2. **在线兜底**。这是兜底，不是常规操作：
 
-``bash
+```bash
 curl "https://api.iconify.design/search?query=齿轮&limit=8"
-``
+```
 
 返回的是 `套件:图标名`，可直接用 Iconify 的 SVG 接口取图：`https://api.iconify.design/<套件>/<图标名>.svg`。
 
@@ -85,16 +87,20 @@ curl "https://api.iconify.design/search?query=齿轮&limit=8"
 | 网页 | 内联 `dist/svg/...`，或构建期导入 | 颜色交给 `currentColor` 与 CSS |
 | Qt | 用 `--theme` 烘焙好的产物 | Qt 的 SVG 渲染对 `currentColor` 不可靠 |
 | WPF / WinUI | 取 Path 数据，或用系统 Segoe Fluent Icons | — |
-| PPT | 烘焙颜色的 SVG，必要时位图兜底 | PowerPoint 不认 `currentColor`，会渲染成黑色；改色需先"转换为形状" |
-| Android | SVG 或转 VectorDrawable | material-symbols 最稳 |
+| PPT | 烘焙颜色的 SVG，或 `--png` 位图 | PowerPoint 不认 `currentColor`，会渲染成黑色；改色需先"转换为形状" |
+| Android | `dist/android/...xml` 直接放 `res/drawable` | 已转 VectorDrawable、颜色已烘焙、24dp；换色用 `--android --color` |
+| 任意尺寸位图 | `export <id> --png --size N` | PPT、Word、旧版 Office、不支持 SVG 的控件 |
 | iOS / macOS | SVG 或 PDF | 系统图标优先 SF Symbols（仅限 Apple 平台） |
 
-生成烘焙产物：
+生成批量产物：
 
-``bash
+```bash
 cd D:\Codes\icon-pack
-npm run build -- --theme
-``
+npm run build -- --theme    # 4 个色槽的 SVG
+npm run build -- --png      # 24/48/72px 位图
+```
+
+Android VectorDrawable 不需要额外参数，每次构建都会生成。
 
 ## 交付前自检
 
